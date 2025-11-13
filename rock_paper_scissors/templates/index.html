@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Rock Paper Scissors Game</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>Rock – Paper – Scissors</h1>
+
+    <h2>Choose your move:</h2>
+    <div class="choices">
+      <img src="{{ url_for('static', filename='rock.png') }}" class="choice" data-choice="rock" alt="Rock">
+      <img src="{{ url_for('static', filename='paper.png') }}" class="choice" data-choice="paper" alt="Paper">
+      <img src="{{ url_for('static', filename='scissors.png') }}" class="choice" data-choice="scissors" alt="Scissors">
+    </div>
+
+    <div class="display">
+      <div class="player-box">
+        <h3>You</h3>
+        <img id="playerImg" src="{{ url_for('static', filename='rock.png') }}" alt="Player choice">
+      </div>
+      <div class="vs">VS</div>
+      <div class="computer-box">
+        <h3>Computer</h3>
+        <img id="computerImg" src="{{ url_for('static', filename='rock.png') }}" alt="Computer choice">
+      </div>
+    </div>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const choices = document.querySelectorAll('.choice');
+    const playerImg = document.getElementById('playerImg');
+    const computerImg = document.getElementById('computerImg');
+    const resultBox = document.getElementById('result');
+
+    const imgs = [
+      "{{ url_for('static', filename='rock.png') }}",
+      "{{ url_for('static', filename='paper.png') }}",
+      "{{ url_for('static', filename='scissors.png') }}"
+    ];
+
+    choices.forEach(choice => {
+      choice.addEventListener('click', async () => {
+        const player = choice.dataset.choice;
+        playerImg.src = `/static/${player}.png`;
+
+        let i = 0;
+        resultBox.textContent = "Computer is thinking...";
+        const spin = setInterval(() => {
+          computerImg.src = imgs[i % imgs.length];
+          i++;
+        }, 100);
+
+        await new Promise(r => setTimeout(r, 1500));
+        clearInterval(spin);
+
+        const response = await fetch("/play", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({player})
+        });
+        const data = await response.json();
+
+        computerImg.src = `/static/${data.computer}.png`;
+        resultBox.textContent = data.result;
+
+        if (data.result.includes("win")) {
+          resultBox.style.color = "#4CAF50";
+        } else if (data.result.includes("tie")) {
+          resultBox.style.color = "#FFD700";
+        } else {
+          resultBox.style.color = "#FF5252";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
